@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [ "$#" -lt 1 ] || [ "$#" -gt 2 ]; then
+  echo "Usage: zip-output <directory> [archive.zip]" >&2
+  exit 2
+fi
+
+SOURCE_DIR="$1"
+if [ ! -d "$SOURCE_DIR" ]; then
+  echo "Not a directory: $SOURCE_DIR" >&2
+  exit 1
+fi
+
+SOURCE_DIR="$(cd "$SOURCE_DIR" && pwd)"
+ARCHIVE="${2:-$(basename "$SOURCE_DIR").zip}"
+case "$ARCHIVE" in
+  /*) ;;
+  *) ARCHIVE="$PWD/$ARCHIVE" ;;
+esac
+
+python3 - "$SOURCE_DIR" "$ARCHIVE" <<'PY'
+import os
+import sys
+import zipfile
+
+source, archive = sys.argv[1:3]
+with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+    for root, dirs, files in os.walk(source):
+        dirs[:] = [d for d in dirs if d != "__pycache__"]
+        for filename in files:
+            path = os.path.join(root, filename)
+            if filename.endswith((".pyc", ".pyo")):
+                continue
+            zf.write(path, os.path.relpath(path, os.path.dirname(source)))
+print(f"Created: {archive}")
+print(f"Size: {os.path.getsize(archive):,} bytes")
+PY

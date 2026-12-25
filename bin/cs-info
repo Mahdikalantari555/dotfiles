@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+echo "=== Codespace ==="
+printf 'Name:       %s\n' "${CODESPACE_NAME:-not detected}"
+printf 'Repository: %s\n' "${GITHUB_REPOSITORY:-not detected}"
+printf 'Workspace:  %s\n' "${CODESPACE_VSCODE_FOLDER:-$PWD}"
+printf 'User:       %s\n' "${USER:-unknown}"
+printf 'OS:         '
+uname -srm
+
+echo
+echo "=== Toolchain ==="
+for cmd in git python3 node npm bun gh code; do
+  if command -v "$cmd" >/dev/null 2>&1; then
+    printf '%-8s %s\n' "$cmd" "$(command -v "$cmd")"
+  fi
+done
+
+if command -v python3 >/dev/null 2>&1; then
+  python3 --version
+fi
+if command -v git >/dev/null 2>&1; then
+  git --version
+fi
